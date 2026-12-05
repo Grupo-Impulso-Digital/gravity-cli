@@ -105,7 +105,7 @@ func TestRunCommandWritesAndPrintsPasses(t *testing.T) {
 	if env["ok"] != true || env["command"] != "run" || pass["status"] != "succeeded" || pass["costUsd"] != 0.25 {
 		t.Fatalf("envelope = %v", env)
 	}
-	if !strings.Contains(h.stderr.String(), "developer-api") || !strings.Contains(h.stderr.String(), "1 new") || !strings.Contains(h.stderr.String(), "1 change awaiting review") {
+	if !strings.Contains(h.stderr.String(), "developer-api") || !strings.Contains(h.stderr.String(), "1 new") || !strings.Contains(h.stderr.String(), "1 change awaiting review in a change request") || !strings.Contains(h.stderr.String(), "Unpublished") {
 		t.Fatalf("stderr = %s", h.stderr.String())
 	}
 	start := h.platform.find("POST", "/api/v1/runs")[0].Body

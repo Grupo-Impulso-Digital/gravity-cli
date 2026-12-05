@@ -122,9 +122,9 @@ func impactCell(p Pass, applied bool) string {
 		noun := "pages would change"
 		switch {
 		case applied && len(p.Impact) == 1:
-			noun = "page changed"
+			noun = "page proposed"
 		case applied:
-			noun = "pages changed"
+			noun = "pages proposed"
 		case len(p.Impact) == 1:
 			noun = "page would change"
 		}
@@ -221,7 +221,7 @@ func Markdown(d Doc) string {
 	writeHandoffs(&b, d.Handoffs)
 	switch {
 	case d.BundleURL != "":
-		fmt.Fprintf(&b, "\n[Review the bundle in Gravity](%s)\n", d.BundleURL)
+		fmt.Fprintf(&b, "\n[Review the change request in Gravity](%s)\n", d.BundleURL)
 	case d.RunURL != "":
 		fmt.Fprintf(&b, "\n[Open run in Gravity](%s)\n", d.RunURL)
 	}
