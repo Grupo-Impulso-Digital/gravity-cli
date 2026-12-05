@@ -4,6 +4,16 @@
 
 ### Added
 
+- Multiple drafts (Gravity E21): a run keeps the `draftId` the server returns
+  for each page it writes and sends it on the run's later writes and draft
+  reads of that page (`draftId` on `POST /api/v1/runs/{runId}/changes`,
+  `GET /api/v1/content/pages/{id}?state=draft&draftId=`). A draft the server
+  refuses (`draft_not_found`, `draft_not_open`, `draft_page_mismatch`,
+  `draft_not_participant`) is dropped and the request is retried without it.
+  The result lists each page's draft (`draft <id>` in the run output,
+  `pages[].draftId` and `drafts` in `--json`); a failed `gravity run --send`
+  keeps the drafts in its recording so the retry writes into them. A server
+  that returns no `draftId` sees the same requests as before.
 - `gravity ci setup` prints when the repository token it minted expires, in the
   summary next to the secret it installed or printed (`Expires: 2027-10-25`
   with a reminder to run it again before then, or `Expires: never`). The server

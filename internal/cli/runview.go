@@ -367,6 +367,9 @@ func pageLabel(p *ui.Printer, pg changePage) string {
 	if pg.Source != "" && where != "" {
 		label += "  " + p.Dim(p.Glyph("←", "<-")+" "+pg.Source)
 	}
+	if pg.DraftID != "" {
+		label += "  " + p.Dim("draft "+shortDraft(pg.DraftID))
+	}
 	if pg.Note != "" {
 		label += "  " + p.Dim(pg.Note)
 	}
@@ -487,10 +490,17 @@ func renderRunResult(p *ui.Printer, res *engine.Result, data *runData, before fu
 func renderRecording(p *ui.Printer, rec *engine.Recording) {
 	p.Section("Dry run "+rec.RunID, fmt.Sprintf("recorded %s on %s @ %s · $%.2f spent", rec.CreatedAt, rec.Branch, shortSHA(rec.HeadSHA), rec.CostUSD))
 	for _, ps := range rec.Passes {
-		pages := recordedPages(ps.Name, ps.Recorded)
+		pages := recordedPages(ps.Name, ps.Recorded, nil)
 		p.Println("  %s %s  %s", p.Mark(ui.MarkOK), p.Bold(ps.Name), p.Dim(ps.Kind+" → "+ps.Target+" · "+plural(len(pages), "change", "changes")))
 		for _, pg := range pages {
 			p.Println("      %s %s", opMark(p, pg.Op), pageLabel(p, pg))
 		}
 	}
+}
+
+func shortDraft(id string) string {
+	if len(id) > 8 {
+		return id[:8]
+	}
+	return id
 }

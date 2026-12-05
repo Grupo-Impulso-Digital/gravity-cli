@@ -46,6 +46,7 @@ type PageInfo struct {
 	CollectionPath   []string      `json:"collectionPath"`
 	Status           string        `json:"status"`
 	PublishedVersion *int          `json:"publishedVersion"`
+	DraftID          string        `json:"draftId,omitempty"`
 	Lock             *PageLock     `json:"lock"`
 	OpenProposal     *OpenProposal `json:"openProposal"`
 	Units            []string      `json:"units"`
@@ -104,11 +105,12 @@ type PageContent struct {
 	Text   string      `json:"text,omitempty"`
 }
 
-// PageQuery selects the state, language and format of a content read.
+// PageQuery selects the state, language, format and draft of a content read; DraftID applies only to a source-language draft read.
 type PageQuery struct {
 	State    string
 	Language string
 	Format   string
+	DraftID  string
 }
 
 func (q PageQuery) values() url.Values {
@@ -121,6 +123,9 @@ func (q PageQuery) values() url.Values {
 	}
 	if q.Format != "" {
 		v.Set("format", q.Format)
+	}
+	if q.DraftID != "" && q.State == "draft" && q.Language == "" {
+		v.Set("draftId", q.DraftID)
 	}
 	return v
 }

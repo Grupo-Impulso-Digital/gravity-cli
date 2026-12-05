@@ -415,6 +415,10 @@ patch the newest released line. `main` is frozen: nothing merges into it.
 - **Writes only through a `passes.Sink`**: `PlatformSink` in write runs,
   `Recorder` in dry runs (PRs, `--dry-run`), which records the would-be
   requests into the pass report; a recorded dry run replays them.
+- **Drafts are per run** (`passes.Drafts`): `PlatformSink` sends the
+  `draftId` the server returned for a page on later writes, `passes.DraftReads`
+  adds it to that page's draft reads, and a refused draft is retried without
+  it. Nothing sends a `draftId` the server did not return first.
 - **Unit keys are filtered client-side** (`passes.Units`: plan inventory plus
   what this run ingested) before `/changes`, so a write never fails on a key
   the product does not know yet.

@@ -55,6 +55,10 @@ const (
 	CodeBundleRequired       = "bundle_required"
 	CodeContextTooLarge      = "context_too_large"
 	CodeProviderBadRequest   = "provider_bad_request"
+	CodeDraftNotFound        = "draft_not_found"
+	CodeDraftNotOpen         = "draft_not_open"
+	CodeDraftPageMismatch    = "draft_page_mismatch"
+	CodeDraftNotParticipant  = "draft_not_participant"
 )
 
 // Reasons of a model_unavailable refusal (details.reason).
@@ -264,6 +268,20 @@ func (e *APIError) IsAuth() bool {
 func HasCode(err error, code string) bool {
 	var e *APIError
 	return errors.As(err, &e) && e.Code == code
+}
+
+// DraftRefused reports whether the platform refused the draftId of a request: the draft is gone, closed, of another page or not writable by this caller.
+func DraftRefused(err error) bool {
+	var e *APIError
+	if !errors.As(err, &e) {
+		return false
+	}
+	for _, code := range []string{CodeDraftNotFound, CodeDraftNotOpen, CodeDraftPageMismatch, CodeDraftNotParticipant} {
+		if e.Code == code || e.Reason() == code {
+			return true
+		}
+	}
+	return false
 }
 
 // HaltsRun reports whether err must halt the whole run: no new task or pass starts, in-flight work is canceled, and the run is finished as failed.
