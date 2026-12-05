@@ -59,6 +59,7 @@ type ChangeRequest struct {
 	RemoveBlockKeys []string      `json:"removeBlockKeys,omitempty"`
 	Units           []string      `json:"units,omitempty"`
 	Languages       []string      `json:"languages,omitempty"`
+	DraftID         string        `json:"draftId,omitempty"`
 }
 
 // CompetingChange is another run's change on the same blocks.
@@ -84,6 +85,7 @@ type Change struct {
 	Reach         string            `json:"reach,omitempty"`
 	Page          PageRef           `json:"page"`
 	ProposalID    string            `json:"proposalId,omitempty"`
+	DraftID       string            `json:"draftId,omitempty"`
 	Competing     bool              `json:"competing"`
 	CompetingWith []CompetingChange `json:"competingWith,omitempty"`
 	HeldReason    *string           `json:"heldReason"`

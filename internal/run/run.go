@@ -176,6 +176,7 @@ type Result struct {
 	Warnings []api.Warning        `json:"warnings,omitempty"`
 	Snapshot bool                 `json:"localManifest"`
 	HeadSHA  string               `json:"headSha,omitempty"`
+	Drafts   []passes.DraftRef    `json:"drafts,omitempty"`
 }
 
 // ErrInterrupted means the run was interrupted and finished as canceled.

@@ -33,6 +33,7 @@ type changePage struct {
 	Language       string   `json:"language,omitempty"`
 	Source         string   `json:"source,omitempty"`
 	Note           string   `json:"note,omitempty"`
+	DraftID        string   `json:"draftId,omitempty"`
 }
 
 type runData struct {
@@ -345,12 +346,18 @@ func (a *app) sendRun(ctx context.Context, f runFlags) error {
 		data.Result = res
 	}
 	if err != nil {
+		if res != nil && len(res.Drafts) > 0 {
+			rec.Drafts = res.Drafts
+			if _, serr := engine.SaveRecording(info.root, rec); serr != nil {
+				a.ui.Debugf("save drafts to recording: %v", serr)
+			}
+		}
 		return a.failWith(runError(err), data)
 	}
 	data.ReviewURL = reviewURL(res)
 	data.CostUSD = rec.CostUSD
 	for _, p := range rec.Passes {
-		data.Pages = append(data.Pages, recordedPages(p.Name, p.Recorded)...)
+		data.Pages = append(data.Pages, recordedPages(p.Name, p.Recorded, res.Drafts)...)
 	}
 	_ = os.Remove(engine.RecordingPath(info.root, rec.RunID))
 	a.renderResult(res, data, s)
@@ -400,23 +407,23 @@ func changePages(res *engine.Result) []changePage {
 		if p.Report == nil || p.Report.Recorded == nil {
 			if p.Report != nil {
 				for _, im := range p.Report.Impact {
-					out = append(out, changePage{Pass: p.Name, Op: im.Action, Slug: im.Page.Slug, Title: im.Page.Title, Note: im.Reason})
+					out = append(out, changePage{Pass: p.Name, Op: im.Action, Slug: im.Page.Slug, Title: im.Page.Title, Note: im.Reason, DraftID: passes.DraftOf(res.Drafts, im.Page.ID, "", im.Page.Slug)})
 				}
 			}
 			continue
 		}
-		out = append(out, recordedPages(p.Name, *p.Report.Recorded)...)
+		out = append(out, recordedPages(p.Name, *p.Report.Recorded, res.Drafts)...)
 	}
 	return out
 }
 
-func recordedPages(pass string, rec passes.Recorded) []changePage {
+func recordedPages(pass string, rec passes.Recorded, drafts []passes.DraftRef) []changePage {
 	out := []changePage{}
 	for _, c := range rec.Changes {
-		out = append(out, changePage{Pass: pass, Op: c.Op, Slug: firstNonEmpty(c.Target.Slug, c.Target.PageID), Title: c.Title, CollectionPath: c.Target.CollectionPath, Note: oneLine(c.Summary, 140)})
+		out = append(out, changePage{Pass: pass, Op: c.Op, Slug: firstNonEmpty(c.Target.Slug, c.Target.PageID), Title: c.Title, CollectionPath: c.Target.CollectionPath, Note: oneLine(c.Summary, 140), DraftID: passes.DraftOf(drafts, c.Target.PageID, c.Target.SpaceID, c.Target.Slug)})
 	}
 	for _, v := range rec.Verbatim {
-		out = append(out, changePage{Pass: pass, Op: api.OpImport, Slug: v.Page.Slug, Title: v.Page.Title, CollectionPath: v.Page.CollectionPath, Language: v.Language, Source: v.File.Path})
+		out = append(out, changePage{Pass: pass, Op: api.OpImport, Slug: v.Page.Slug, Title: v.Page.Title, CollectionPath: v.Page.CollectionPath, Language: v.Language, Source: v.File.Path, DraftID: passes.DraftOf(drafts, "", "", v.Page.Slug)})
 	}
 	for _, d := range rec.Deletions {
 		out = append(out, changePage{Pass: pass, Op: api.OpDelete, Source: d.Path, Note: d.Reason})

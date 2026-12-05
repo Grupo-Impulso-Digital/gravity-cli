@@ -35,6 +35,7 @@ type runState struct {
 	started  *api.StartedRun
 	known    *passes.Units
 	assets   *passes.Assets
+	drafts   *passes.Drafts
 	bundles  map[string]*api.InstructionsBundle
 	ingested []api.IngestUnit
 	mu       sync.Mutex
@@ -100,8 +101,9 @@ func execute(ctx context.Context, env *Env, opts Options, p *api.Plan, prep *pre
 	defer cancel()
 	s := &runState{
 		env: env, opts: opts, plan: p, prep: prep, started: started, known: passes.NewUnits(p.Inventory.Units), assets: passes.NewAssets(), cancel: cancel,
-		bundles: map[string]*api.InstructionsBundle{},
+		drafts: passes.NewDrafts(nil), bundles: map[string]*api.InstructionsBundle{},
 	}
+	defer func() { res.Drafts = s.drafts.Refs() }()
 	hbDone := make(chan struct{})
 	go s.heartbeat(runCtx, hbDone)
 	defer func() {
@@ -322,7 +324,7 @@ func (s *runState) input(pp preparedPass, rp api.RunPass) passes.Input {
 	return passes.Input{
 		Pass: pp.pass, Plan: s.plan, Manifest: s.env.Manifest, Range: pp.rng, ChangeSet: pp.cs, Builder: s.prep.builder,
 		RunID: s.started.Run.ID, RunPassID: rp.RunPassID, Mode: s.opts.Mode, Trigger: s.opts.Trigger, Preview: s.opts.Preview, Note: s.opts.Note,
-		FailOn: s.opts.FailOn, Repo: s.env.Repo, Info: s.env.Info, Client: s.env.Client, Known: s.known, ProductParam: productParam(s.opts, s.plan),
+		FailOn: s.opts.FailOn, Repo: s.env.Repo, Info: s.env.Info, Client: passes.DraftReads(s.env.Client, s.drafts), Known: s.known, ProductParam: productParam(s.opts, s.plan),
 		Generator: s.env.Generator, DebugDir: s.debugDir(rp.RunPassID), Log: s.env.Log.Debugf, Sleep: s.env.Sleep,
 	}
 }
@@ -465,7 +467,7 @@ func (s *runState) runPass(ctx context.Context, pp preparedPass, rp api.RunPass,
 		rec = &passes.Recorder{}
 		sink = rec
 	} else {
-		sink = &passes.PlatformSink{W: s.env.Client, RunID: s.started.Run.ID, RunPassID: rp.RunPassID, Assets: s.assets}
+		sink = &passes.PlatformSink{W: s.env.Client, RunID: s.started.Run.ID, RunPassID: rp.RunPassID, Assets: s.assets, Drafts: s.drafts}
 	}
 	started := s.env.now()
 	rep, err := impl.Run(ctx, in, sink)

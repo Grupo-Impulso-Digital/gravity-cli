@@ -45,6 +45,7 @@ type PlatformSink struct {
 	RunID     string
 	RunPassID string
 	Assets    *Assets
+	Drafts    *Drafts
 }
 
 // Dry is false: the platform sink writes.
@@ -53,13 +54,33 @@ func (s *PlatformSink) Dry() bool { return false }
 // Change posts a page change.
 func (s *PlatformSink) Change(ctx context.Context, req api.ChangeRequest) (*api.Change, error) {
 	req.RunPassID = s.RunPassID
-	return s.W.ProposeChange(ctx, s.RunID, req)
+	if req.DraftID == "" {
+		req.DraftID = s.Drafts.forTarget(req.Target)
+	}
+	c, err := s.W.ProposeChange(ctx, s.RunID, req)
+	if err != nil && req.DraftID != "" && api.DraftRefused(err) {
+		s.Drafts.Forget(req.DraftID)
+		req.DraftID = ""
+		c, err = s.W.ProposeChange(ctx, s.RunID, req)
+	}
+	if err == nil {
+		s.Drafts.rememberChange(req.Target, c)
+	}
+	return c, err
 }
 
 // Verbatim imports a locked page.
 func (s *PlatformSink) Verbatim(ctx context.Context, req api.VerbatimRequest) (*api.VerbatimResult, error) {
 	req.RunPassID = s.RunPassID
-	return s.W.ImportVerbatim(ctx, s.RunID, req)
+	res, err := s.W.ImportVerbatim(ctx, s.RunID, req)
+	if err == nil && res != nil && res.Change != nil && req.Language == "" {
+		t := api.ChangeTarget{Slug: req.Page.Slug}
+		if res.Page != nil {
+			t.PageID = res.Page.ID
+		}
+		s.Drafts.rememberChange(t, res.Change)
+	}
+	return res, err
 }
 
 // DeleteVerbatim proposes deleting a locked page.

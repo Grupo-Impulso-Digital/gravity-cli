@@ -48,17 +48,18 @@ type RecordedUsage struct {
 
 // Recording is a dry run saved so it can be sent without recomputing.
 type Recording struct {
-	Version      int            `json:"version"`
-	RunID        string         `json:"runId"`
-	CreatedAt    string         `json:"createdAt"`
-	Repo         string         `json:"repo"`
-	Branch       string         `json:"branch"`
-	HeadSHA      string         `json:"headSha"`
-	ManifestHash string         `json:"manifestHash"`
-	Trigger      string         `json:"trigger"`
-	Product      string         `json:"product,omitempty"`
-	CostUSD      float64        `json:"costUsd"`
-	Passes       []RecordedPass `json:"passes"`
+	Version      int               `json:"version"`
+	RunID        string            `json:"runId"`
+	CreatedAt    string            `json:"createdAt"`
+	Repo         string            `json:"repo"`
+	Branch       string            `json:"branch"`
+	HeadSHA      string            `json:"headSha"`
+	ManifestHash string            `json:"manifestHash"`
+	Trigger      string            `json:"trigger"`
+	Product      string            `json:"product,omitempty"`
+	CostUSD      float64           `json:"costUsd"`
+	Passes       []RecordedPass    `json:"passes"`
+	Drafts       []passes.DraftRef `json:"drafts,omitempty"`
 }
 
 // Changes counts the writes a recording would send.
@@ -288,6 +289,8 @@ func replayRequest(env *Env, opts Options, p *api.Plan, rec *Recording) api.Star
 
 func replay(ctx context.Context, env *Env, started *api.StartedRun, byName map[string]RecordedPass, rec *Recording, res *Result) error {
 	assets := passes.NewAssets()
+	drafts := passes.NewDrafts(rec.Drafts)
+	defer func() { res.Drafts = drafts.Refs() }()
 	for _, rp := range started.Passes {
 		recd, ok := byName[rp.Name]
 		if !ok {
@@ -303,7 +306,7 @@ func replay(ctx context.Context, env *Env, started *api.StartedRun, byName map[s
 		if ctx.Err() != nil {
 			return cancelRun(ctx, env, started.Run.ID, res)
 		}
-		out := replayPass(ctx, env, started.Run.ID, rp, recd, rec.HeadSHA, assets)
+		out := replayPass(ctx, env, started.Run.ID, rp, recd, rec.HeadSHA, assets, drafts)
 		out.Name, out.Kind, out.Target, out.RunPassID, out.Range, out.Generation = base.Name, base.Kind, base.Target, base.RunPassID, base.Range, recd.Generation
 		res.Passes = append(res.Passes, out)
 		emit(env, out)
@@ -325,12 +328,12 @@ func emit(env *Env, r PassResult) {
 	}
 }
 
-func replayPass(ctx context.Context, env *Env, runID string, rp api.RunPass, recd RecordedPass, head string, assets *passes.Assets) PassResult {
+func replayPass(ctx context.Context, env *Env, runID string, rp api.RunPass, recd RecordedPass, head string, assets *passes.Assets, drafts *passes.Drafts) PassResult {
 	out := PassResult{Status: api.StatusSucceeded}
 	if _, err := env.Client.ReportPass(ctx, runID, rp.RunPassID, api.PassReportRequest{Status: api.StatusRunning}); err != nil {
 		env.Log.Debugf("report %s running: %v", recd.Name, err)
 	}
-	sink := &passes.PlatformSink{W: env.Client, RunID: runID, RunPassID: rp.RunPassID, Assets: assets}
+	sink := &passes.PlatformSink{W: env.Client, RunID: runID, RunPassID: rp.RunPassID, Assets: assets, Drafts: drafts}
 	rep := passes.Report{}
 	rep.Summary = recd.Summary
 	rep.Counts = recd.Counts
