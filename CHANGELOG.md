@@ -28,6 +28,16 @@
 
 ### Changed
 
+- Page content reaches readers only through a draft and a change request: a
+  real run says so instead of implying its pages are live. Each page keeps the
+  change request the server returned with its draft (`change request <id>` in
+  the run output, `pages[].proposalId` and `pages[].reviewUrl` next to
+  `pages[].draftId` in `--json`, `proposalId` and `reviewUrl` in `drafts`), and
+  the result card adds that an accepted change shows in the editor as
+  Unpublished until a release publishes it. The doc-impact comment says
+  `1 page proposed` instead of `1 page changed` and links "Review the change
+  request in Gravity". A server that returns no `proposalId` gets the same
+  output without it.
 - The `token_expired` hint and the `token_expiring` warning of `gravity status`
   follow the kind of token, read from its prefix. A repository token is told to
   run `gravity ci setup`, or to mint one under CLI & tokens › Repo tokens in the

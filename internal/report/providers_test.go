@@ -233,10 +233,10 @@ func TestRunSummaryShowsHandoffsAndCompetingChanges(t *testing.T) {
 	got := report.Markdown(d)
 	for _, want := range []string{
 		"### Gravity · push main",
-		"| product-guides | Product › Guides | 1 page changed: refund-flows (update) |",
+		"| product-guides | Product › Guides | 1 page proposed: refund-flows (update) |",
 		"**Competing changes**: refund-flows also changed by gateway (2 blocks); refunds already has an open change from run prun_9. The review shows both versions side by side.",
 		"**Handoffs**: `api:post:/v1/refunds` implements moves from gateway to billing-api (detected).",
-		"[Review the bundle in Gravity](https://app.test/runs/prun_1)",
+		"[Review the change request in Gravity](https://app.test/runs/prun_1)",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in:\n%s", want, got)

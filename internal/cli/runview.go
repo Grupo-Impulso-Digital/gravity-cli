@@ -370,6 +370,9 @@ func pageLabel(p *ui.Printer, pg changePage) string {
 	if pg.DraftID != "" {
 		label += "  " + p.Dim("draft "+shortDraft(pg.DraftID))
 	}
+	if pg.ProposalID != "" {
+		label += "  " + p.Dim("change request "+shortDraft(pg.ProposalID))
+	}
 	if pg.Note != "" {
 		label += "  " + p.Dim(pg.Note)
 	}
@@ -455,7 +458,8 @@ func renderRunResult(p *ui.Printer, res *engine.Result, data *runData, before fu
 		lines = append(lines, "No change to send")
 	default:
 		if res.Finish != nil && res.Finish.Bundle.Changes > 0 {
-			lines = append(lines, fmt.Sprintf("%s awaiting review", plural(res.Finish.Bundle.Changes, "change", "changes")))
+			lines = append(lines, fmt.Sprintf("%s awaiting review in a change request", plural(res.Finish.Bundle.Changes, "change", "changes")))
+			lines = append(lines, "Nothing is live yet: an accepted change shows in the editor as Unpublished until a release publishes it")
 		}
 		if runID != "" {
 			lines = append(lines, "Follow it:  gravity runs show "+runID)

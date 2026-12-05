@@ -126,7 +126,7 @@ func TestRunOnAzureAnnotatesAndUploadsTheBuildSummary(t *testing.T) {
 		t.Fatalf("stdout = %s", h.stdout.String())
 	}
 	body, err := os.ReadFile(path)
-	if err != nil || !strings.Contains(string(body), "### Gravity · push main") || !strings.Contains(string(body), "1 page changed: refunds (new)") || !strings.Contains(string(body), "[Review the bundle in Gravity]") {
+	if err != nil || !strings.Contains(string(body), "### Gravity · push main") || !strings.Contains(string(body), "1 page proposed: refunds (new)") || !strings.Contains(string(body), "[Review the change request in Gravity]") {
 		t.Fatalf("summary = %s (%v)", body, err)
 	}
 }

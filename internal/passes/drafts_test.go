@@ -197,3 +197,34 @@ func TestDraftOf(t *testing.T) {
 		}
 	}
 }
+
+type proposalWriter struct {
+	writes
+	proposals map[string]string
+}
+
+func (w *proposalWriter) ProposeChange(_ context.Context, _ string, req api.ChangeRequest) (*api.Change, error) {
+	draft := firstNonEmpty(req.DraftID, "drf_1")
+	return &api.Change{ID: "chg", Op: req.Op, Status: "pending", Page: api.PageRef{ID: req.Target.PageID}, DraftID: draft, ProposalID: w.proposals[draft], ReviewURL: w.proposals[draft] + "/review"}, nil
+}
+
+func TestSinkKeepsTheChangeRequestOfADraft(t *testing.T) {
+	w := &proposalWriter{proposals: map[string]string{"drf_1": "prop_1"}}
+	d := passes.NewDrafts(nil)
+	s := &passes.PlatformSink{W: w, RunID: "prun_1", RunPassID: "ppr_1", Drafts: d}
+	if _, err := s.Change(context.Background(), api.ChangeRequest{Op: api.OpUpdate, Target: api.ChangeTarget{PageID: "pg_1"}}); err != nil {
+		t.Fatal(err)
+	}
+	ref := passes.RefOf(d.Refs(), "pg_1", "", "")
+	if ref.DraftID != "drf_1" || ref.ProposalID != "prop_1" || ref.ReviewURL != "prop_1/review" {
+		t.Fatalf("ref = %+v", ref)
+	}
+	d.Remember(passes.DraftRef{PageID: "pg_1", DraftID: "drf_1"})
+	if got := passes.RefOf(d.Refs(), "pg_1", "", ""); got.ProposalID != "prop_1" {
+		t.Fatalf("same draft lost its change request: %+v", got)
+	}
+	d.Remember(passes.DraftRef{PageID: "pg_1", DraftID: "drf_2"})
+	if got := passes.RefOf(d.Refs(), "pg_1", "", ""); got.DraftID != "drf_2" || got.ProposalID != "" || got.ReviewURL != "" {
+		t.Fatalf("a new draft kept the old change request: %+v", got)
+	}
+}

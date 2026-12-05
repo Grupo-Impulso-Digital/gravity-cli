@@ -9,10 +9,12 @@ import (
 
 // DraftRef is the draft the platform wrote a page's blocks to during a run.
 type DraftRef struct {
-	PageID  string `json:"pageId,omitempty"`
-	SpaceID string `json:"spaceId,omitempty"`
-	Slug    string `json:"slug,omitempty"`
-	DraftID string `json:"draftId"`
+	PageID     string `json:"pageId,omitempty"`
+	SpaceID    string `json:"spaceId,omitempty"`
+	Slug       string `json:"slug,omitempty"`
+	DraftID    string `json:"draftId"`
+	ProposalID string `json:"proposalId,omitempty"`
+	ReviewURL  string `json:"reviewUrl,omitempty"`
 }
 
 func (r DraftRef) samePage(o DraftRef) bool {
@@ -72,7 +74,12 @@ func (d *Drafts) Remember(ref DraftRef) {
 		if !r.samePage(ref) {
 			continue
 		}
-		d.refs[i] = DraftRef{PageID: firstOf(ref.PageID, r.PageID), SpaceID: firstOf(ref.SpaceID, r.SpaceID), Slug: firstOf(ref.Slug, r.Slug), DraftID: ref.DraftID}
+		merged := DraftRef{PageID: firstOf(ref.PageID, r.PageID), SpaceID: firstOf(ref.SpaceID, r.SpaceID), Slug: firstOf(ref.Slug, r.Slug), DraftID: ref.DraftID, ProposalID: ref.ProposalID, ReviewURL: ref.ReviewURL}
+		if ref.DraftID == r.DraftID {
+			merged.ProposalID = firstOf(ref.ProposalID, r.ProposalID)
+			merged.ReviewURL = firstOf(ref.ReviewURL, r.ReviewURL)
+		}
+		d.refs[i] = merged
 		return
 	}
 	d.refs = append(d.refs, ref)
@@ -118,27 +125,32 @@ func (d *Drafts) rememberChange(t api.ChangeTarget, c *api.Change) {
 	if c == nil || c.DraftID == "" {
 		return
 	}
-	d.Remember(DraftRef{PageID: firstOf(c.Page.ID, t.PageID), SpaceID: t.SpaceID, Slug: firstOf(c.Page.Slug, t.Slug), DraftID: c.DraftID})
+	d.Remember(DraftRef{PageID: firstOf(c.Page.ID, t.PageID), SpaceID: t.SpaceID, Slug: firstOf(c.Page.Slug, t.Slug), DraftID: c.DraftID, ProposalID: c.ProposalID, ReviewURL: c.ReviewURL})
 }
 
 // DraftOf finds the draft of a page in refs by page id, else by slug (in spaceID when given).
 func DraftOf(refs []DraftRef, pageID, spaceID, slug string) string {
+	return RefOf(refs, pageID, spaceID, slug).DraftID
+}
+
+// RefOf finds the draft ref of a page in refs by page id, else by slug (in spaceID when given); the zero ref when none matches.
+func RefOf(refs []DraftRef, pageID, spaceID, slug string) DraftRef {
 	if pageID != "" {
 		for _, r := range refs {
 			if r.PageID == pageID {
-				return r.DraftID
+				return r
 			}
 		}
 	}
 	if slug == "" {
-		return ""
+		return DraftRef{}
 	}
 	for _, r := range refs {
 		if r.Slug == slug && (spaceID == "" || r.SpaceID == "" || r.SpaceID == spaceID) {
-			return r.DraftID
+			return r
 		}
 	}
-	return ""
+	return DraftRef{}
 }
 
 type draftReader struct {
